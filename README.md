@@ -17,11 +17,13 @@
 cp .env.example .env
 ```
 
-| متغیر | نقش |
-| --- | --- |
-| `POSTGRES_PASSWORD` | رمز کاربر `sib` در Compose و در پایگاه محلی |
-| `DATABASE_URL` | اتصال توسعه روی خود ماشین. Compose برای کانتینر برنامه این مقدار را استفاده نمی‌کند و به‌جای آن `postgresql://sib:رمز@db:5432/sib` می‌سازد |
-| `PORT` | پورتی که Compose روی میزبان باز می‌کند. داخل کانتینر برنامه همیشه روی ۳۰۰۰ گوش می‌دهد |
+| متغیر | پیش‌فرض Compose | نقش |
+| --- | --- | --- |
+| `POSTGRES_USER` | `sib` | کاربر PostgreSQL |
+| `POSTGRES_PASSWORD` | `sib` | رمز همان کاربر. در Portainer عوضش کن |
+| `POSTGRES_DB` | `sib` | نام پایگاه |
+| `SIB_PORT` | `8085` | پورت میزبان. داخل کانتینر برنامه همیشه ۳۰۰۰ است. `8080` مال استک `erfan-site` است |
+| `DATABASE_URL` | — | فقط توسعه محلی بیرون از داکر. Compose این را نمی‌خواند و آدرس را با میزبان `db` می‌سازد |
 
 رمز را ساده نگه دار و داخل آن `@`، `:`، `/` یا `#` نگذار، مگر اینکه همان نویسه‌ها را در `DATABASE_URL` به‌صورت کدشده بنویسی. فایل `.env` را وارد گیت نکن.
 
@@ -30,7 +32,7 @@ cp .env.example .env
 پایگاه و کاربر را یک‌بار بساز. رمز باید با `.env` یکی باشد:
 
 ```bash
-sudo -u postgres psql -c "CREATE ROLE sib LOGIN PASSWORD 'change-me';"
+sudo -u postgres psql -c "CREATE ROLE sib LOGIN PASSWORD 'sib';"
 sudo -u postgres psql -c "CREATE DATABASE sib OWNER sib;"
 ```
 
@@ -68,8 +70,8 @@ docker compose up -d --build
 
 Compose این‌ها را بالا می‌آورد:
 
-- `db`: تصویر `postgres:16` با والیوم پایدار `sib_pg`
-- `app`: همین مخزن را می‌سازد، صبر می‌کند تا پایگاه آماده شود، مهاجرت را اجرا می‌کند و برنامه را روی پورت `PORT` منتشر می‌کند
+- `db`: تصویر `postgres:16` با والیوم پایدار `sib_pgdata`
+- `app`: همین مخزن را می‌سازد، صبر می‌کند تا پایگاه آماده شود، مهاجرت را اجرا می‌کند و برنامه را روی پورت میزبان `8085` (یا `SIB_PORT`) منتشر می‌کند
 
 وضعیت را با `docker compose ps` ببین. سلامت برنامه مسیر `GET /api/health` است. داده پایگاه با حذف کانتینر از بین نمی‌رود؛ والیوم را با `docker compose down -v` پاک نکن مگر اینکه عمداً همه‌چیز را بخواهی دور بریزی.
 
@@ -81,17 +83,32 @@ docker compose up -d --build
 
 ## پروکسی معکوس و HTTPS
 
-نصب PWA روی گوشی به HTTPS نیاز دارد. `localhost` استثناست. درگاه ۳۰۰۰ را مستقیم به اینترنت نده. یک پروکسی معکوس گواهی را تمام کند و ترافیک را به `127.0.0.1:3000` بفرستد.
+نصب PWA روی گوشی به HTTPS نیاز دارد. `localhost` استثناست. درگاه برنامه را مستقیم به اینترنت نده. برای استک، پروکسی را به `127.0.0.1:8085` بفرست. اگر برنامه را با `npm start` روی خود ماشین اجرا کرده‌ای، همان مقصد `127.0.0.1:3000` است.
 
-نمونه Caddy، در فایلی مثل `/etc/caddy/Caddyfile`:
+نمونه Caddy برای استک Portainer، در فایلی مثل `/etc/caddy/Caddyfile`:
 
 ```
 sib.example.com {
-	reverse_proxy 127.0.0.1:3000
+	reverse_proxy 127.0.0.1:8085
 }
 ```
 
-Caddy گواهی را خودش می‌گیرد. اگر Nginx استفاده می‌کنی، `proxy_pass http://127.0.0.1:3000;` همراه با `proxy_set_header Host` و `X-Forwarded-Proto` کافی است. برنامه کوکی نشست جداگانه‌ای ندارد و درخواست‌های تغییر داده را از مبدأ دیگری قبول نمی‌کند، پس سایت را داخل iframe دامنه دیگر نگذار.
+Caddy گواهی را خودش می‌گیرد. اگر Nginx استفاده می‌کنی، `proxy_pass http://127.0.0.1:8085;` همراه با `proxy_set_header Host` و `X-Forwarded-Proto` کافی است. برنامه کوکی نشست جداگانه‌ای ندارد و درخواست‌های تغییر داده را از مبدأ دیگری قبول نمی‌کند، پس سایت را داخل iframe دامنه دیگر نگذار.
+
+## نصب در Portainer (استک جدید)
+
+این استک کنار `erfan-site` می‌نشیند و پورت `8080` را نمی‌گیرد. پیش‌فرض میزبان `8085` است.
+
+1. در Portainer برو به Stacks و Add stack.
+2. نام استک را بگذار، مثلاً `sib`.
+3. روش ساخت را Repository بگذار.
+4. Repository URL را بگذار: `https://github.com/ErfanRaoofi/sib-prj`
+5. Compose path را بگذار: `docker-compose.yml`
+6. فایل `.env` روی سرور لازم نیست. اگر خواستی رمز یا پورت را عوض کنی، در Environment variables همین نام‌ها را بده: `POSTGRES_USER`، `POSTGRES_PASSWORD`، `POSTGRES_DB`، `SIB_PORT`. بدون آن‌ها کاربر و پایگاه `sib`، رمز `sib`، و پورت `8085` استفاده می‌شود.
+7. Deploy the stack را بزن. سرویس `app` با `pull_policy: build` از روی همین مخزن ساخته می‌شود.
+8. بعد از هر commit، در همان استک Pull and redeploy را بزن تا ایمیج دوباره ساخته شود.
+9. برنامه روی `http://<ip-سرور>:8085` بالا می‌آید. سلامت آن `GET /api/health` است.
+10. برای نصب PWA یک نام دامنه و HTTPS بگذار و پروکسی را به `127.0.0.1:8085` برگردان. داده PostgreSQL در والیوم `sib_pgdata` می‌ماند.
 
 ## پشتیبان پایگاه
 
