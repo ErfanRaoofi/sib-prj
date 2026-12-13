@@ -1,60 +1,38 @@
 <a class="skip" href="#content">پرش به محتوا</a>
 <div class="app">
-  <aside class="side">
-    <div class="brand">
+  <header class="topbar">
+    <a class="brand" routerLink="/" aria-label="سیب">
       <img src="icons/icon.svg" alt="">
-      <div>
-        <strong>سیب</strong>
-        <span>حسابداری میدان</span>
-      </div>
-    </div>
-    <nav aria-label="بخش‌های اصلی">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">داشبورد</a>
-      <a routerLink="/loads" routerLinkActive="active">بارها</a>
-      <a routerLink="/sales" routerLinkActive="active">فروش پای بار</a>
-      <a routerLink="/safi" routerLinkActive="active">صافی</a>
+      <strong>سیب</strong>
+    </a>
+    <nav class="tabs" aria-label="بخش‌های اصلی">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">میز کار</a>
       <a routerLink="/contacts" routerLinkActive="active">اشخاص</a>
       <a routerLink="/treasury" routerLinkActive="active">صندوق و چک</a>
       <a routerLink="/settings" routerLinkActive="active">تنظیمات</a>
     </nav>
-    <p class="side-foot">کار صبحگاهی حجره، بدون شلوغی</p>
-  </aside>
-  <div class="main">
-    <header class="top">
-      <div>
-        <p class="kicker">{{ stall.name() }}</p>
-        <p class="today">{{ stall.today() }}</p>
-      </div>
-      @if (installEvent()) {
-        <button type="button" class="btn btn-mint" (click)="install()">نصب اپلیکیشن</button>
-      }
-    </header>
-    <main id="content" class="page">
-      @if (stall.sample()) {
-        <p class="banner">در حال نمایش داده‌های نمونه میدان. از تنظیمات می‌توانید آن‌ها را پاک کنید.</p>
-      }
-      <router-outlet />
-    </main>
-  </div>
+    <div class="top-meta">
+      <p class="kicker">{{ stall.name() }}</p>
+      <p class="today">{{ stall.today() }}</p>
+    </div>
+    @if (installEvent()) {
+      <button type="button" class="btn btn-mint" (click)="install()">نصب</button>
+    }
+  </header>
+  <main id="content" class="page">
+    @if (stall.sample()) {
+      <p class="banner">داده نمونه است. از تنظیمات می‌توانید آن را پاک کنید.</p>
+    }
+    <router-outlet />
+  </main>
 </div>
 
-<nav class="tabbar" aria-label="میانبرها">
-  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">داشبورد</a>
-  <a routerLink="/loads" routerLinkActive="active">بار</a>
-  <a routerLink="/sales" routerLinkActive="active">فروش</a>
-  <a routerLink="/safi" routerLinkActive="active">صافی</a>
-  <button type="button" (click)="more.set(true)">بیشتر</button>
+<nav class="tabbar" aria-label="بخش‌های اصلی">
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">میز کار</a>
+  <a routerLink="/contacts" routerLinkActive="active">اشخاص</a>
+  <a routerLink="/treasury" routerLinkActive="active">صندوق</a>
+  <a routerLink="/settings" routerLinkActive="active">تنظیمات</a>
 </nav>
-
-@if (more()) {
-  <div class="scrim" (click)="more.set(false)">
-    <nav class="sheet" (click)="$event.stopPropagation()" aria-label="سایر بخش‌ها">
-      <a routerLink="/contacts" (click)="more.set(false)">اشخاص و حساب‌ها</a>
-      <a routerLink="/treasury" (click)="more.set(false)">صندوق، بانک و چک</a>
-      <a routerLink="/settings" (click)="more.set(false)">تنظیمات و پشتیبان</a>
-    </nav>
-  </div>
-}
 
 <div class="toast-wrap" aria-live="polite">
   @for (item of toast.items(); track item.id) {

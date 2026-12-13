@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../api.service';
-import { errorText, parseAmount } from '../format';
+import { errorText, inputText, parseAmount } from '../format';
 import type { Product } from '../models';
 import { StallService } from '../stall.service';
 import { ToastService } from '../toast.service';
@@ -10,59 +10,67 @@ import { ToastService } from '../toast.service';
   selector: 'app-settings',
   template: `
     <header class="page-head">
-      <div>
-        <h1>تنظیمات</h1>
-        <p class="lede">مشخصات حجره، کالاها و پشتیبان.</p>
-      </div>
+      <h1>تنظیمات</h1>
     </header>
-    <form class="card grid grid-2" style="margin-bottom:12px" (submit)="saveProfile($event)">
-      <h2>مشخصات حجره</h2>
-      <label class="field"><span>نام حجره</span><input [value]="stallName()" (input)="stallName.set(text($event))"></label>
-      <label class="field"><span>شماره غرفه</span><input [value]="stallNumber()" (input)="stallNumber.set(text($event))"></label>
-      <label class="field"><span>تلفن</span><input [value]="phone()" (input)="phone.set(text($event))"></label>
-      <label class="field"><span>درصد کارمزد پیش‌فرض</span><input [value]="commission()" (input)="commission.set(text($event))" inputmode="decimal"></label>
-      <label class="field" style="grid-column:1/-1"><span>آدرس</span><input [value]="address()" (input)="address.set(text($event))"></label>
-      <button class="btn btn-primary" type="submit">ذخیره مشخصات</button>
-    </form>
-    <article class="card" style="margin-bottom:12px">
-      <h2>کالاها</h2>
-      @for (product of products(); track product.id) {
-        <div class="row">
-          <span><i [style.background]="product.color" style="display:inline-block;width:10px;height:10px;border-radius:99px"></i> {{ product.name }}</span>
-          <button type="button" class="btn" (click)="toggle(product)">{{ product.active ? 'فعال' : 'غیرفعال' }}</button>
+    <div class="stack-gap">
+      <form class="card stack" (submit)="saveProfile($event)">
+        <h2>حجره</h2>
+        <div class="pair">
+          <label class="field"><span>نام حجره</span><input [value]="stallName()" (input)="stallName.set(text($event))"></label>
+          <label class="field"><span>شماره غرفه</span><input [value]="stallNumber()" (input)="stallNumber.set(text($event))"></label>
         </div>
-      }
-      <form class="grid grid-2" style="margin-top:12px" (submit)="addProduct($event)">
-        <label class="field"><span>نام کالای جدید</span><input [value]="productName()" (input)="productName.set(text($event))"></label>
-        <label class="field"><span>رنگ</span>
-          <select [value]="productColor()" (change)="productColor.set(val($event))">
-            @for (color of colors; track color) { <option [value]="color">{{ color }}</option> }
-          </select>
-        </label>
-        <button class="btn btn-primary" type="submit">افزودن کالا</button>
+        <div class="pair">
+          <label class="field"><span>تلفن</span><input [value]="phone()" (input)="phone.set(text($event))"></label>
+          <label class="field"><span>کارمزد پیش‌فرض (٪)</span><input [value]="commission()" (input)="commission.set(text($event))" inputmode="decimal"></label>
+        </div>
+        <label class="field"><span>آدرس</span><input [value]="address()" (input)="address.set(text($event))"></label>
+        <button class="btn btn-primary" type="submit">ذخیره مشخصات</button>
       </form>
-    </article>
-    <article class="card" style="margin-bottom:12px">
-      <h2>پشتیبان</h2>
-      <div class="actions">
-        <button type="button" class="btn btn-primary" (click)="exportBackup()">خروجی JSON</button>
-        <label class="btn">ورود پشتیبان<input type="file" accept="application/json" hidden (change)="importBackup($event)"></label>
-      </div>
-    </article>
-    <article class="card" style="margin-bottom:12px">
-      <h2>نصب اپلیکیشن</h2>
-      <p>اگر دکمه «نصب اپلیکیشن» بالای صفحه دیده می‌شود، همان را بزنید.</p>
-      <p>در آیفون، Safari را باز کنید، دکمه اشتراک‌گذاری را بزنید و «افزودن به صفحه اصلی» را انتخاب کنید.</p>
-      <p>در رایانه، از منوی Chrome یا Edge گزینه نصب سیب را بزنید.</p>
-    </article>
-    <article class="card">
-      <h2>داده‌های نمونه</h2>
-      <p class="muted">پاک کردن، همه اطلاعات فعلی را حذف می‌کند.</p>
-      <div class="actions" style="margin-top:10px">
-        <button type="button" class="btn btn-danger" (click)="clear()">شروع با اطلاعات خالی (حذف داده‌های نمونه)</button>
-        <button type="button" class="btn" (click)="reset()">بازگردانی داده‌های نمونه</button>
-      </div>
-    </article>
+
+      <article class="card stack">
+        <h2>محصول‌ها</h2>
+        @for (product of products(); track product.id) {
+          <div class="row">
+            <span><i class="dot" [style.background]="product.color"></i> {{ product.name }}</span>
+            <button type="button" class="btn" (click)="toggle(product)">{{ product.active ? 'غیرفعال کردن' : 'فعال کردن' }}</button>
+          </div>
+        }
+        <form class="stack" (submit)="addProduct($event)">
+          <div class="pair">
+            <label class="field"><span>نام کالای جدید</span><input [value]="productName()" (input)="productName.set(text($event))"></label>
+            <label class="field"><span>رنگ</span>
+              <select [value]="productColor()" (change)="productColor.set(text($event))">
+                @for (color of colors; track color) { <option [value]="color">{{ color }}</option> }
+              </select>
+            </label>
+          </div>
+          <button class="btn btn-primary" type="submit">افزودن کالا</button>
+        </form>
+      </article>
+
+      <article class="card stack">
+        <h2>پشتیبان</h2>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" (click)="exportBackup()">خروجی JSON</button>
+          <label class="btn">ورود پشتیبان<input type="file" accept="application/json" hidden (change)="importBackup($event)"></label>
+        </div>
+      </article>
+
+      <details class="fold card">
+        <summary>نصب اپلیکیشن</summary>
+        <p>اگر دکمه «نصب» بالای صفحه دیده می‌شود، همان را بزنید.</p>
+        <p>در آیفون، از Safari دکمه اشتراک‌گذاری و سپس «افزودن به صفحه اصلی» را بزنید.</p>
+      </details>
+
+      <article class="card stack">
+        <h2>داده‌های نمونه</h2>
+        <p class="hint">پاک کردن، همه اطلاعات فعلی را حذف می‌کند.</p>
+        <div class="actions">
+          <button type="button" class="btn btn-danger" (click)="clear()">شروع با اطلاعات خالی</button>
+          <button type="button" class="btn" (click)="reset()">بازگردانی داده نمونه</button>
+        </div>
+      </article>
+    </div>
   `,
 })
 export class SettingsPage {
@@ -75,20 +83,13 @@ export class SettingsPage {
   readonly productName = signal('');
   readonly productColor = signal('#0f7a4a');
   readonly colors = ['#c23b3b', '#e07a1f', '#d4533a', '#2f8f4e', '#e2b317', '#8e1e3a', '#0f7a4a', '#2458a8'];
+  readonly text = inputText;
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly stall = inject(StallService);
 
   constructor() {
     void this.reload();
-  }
-
-  text(event: Event): string {
-    return (event.target as HTMLInputElement).value;
-  }
-
-  val(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
   }
 
   async saveProfile(event: Event): Promise<void> {
