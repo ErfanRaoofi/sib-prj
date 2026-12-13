@@ -65,6 +65,14 @@ export function parseAmount(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+export function inputText(event: Event): string {
+  return (event.target as HTMLInputElement).value;
+}
+
+export function inputChecked(event: Event): boolean {
+  return (event.target as HTMLInputElement).checked;
+}
+
 export function errorText(error: unknown): string {
   if (error && typeof error === 'object' && 'error' in error) {
     const body = (error as { error?: { message?: string } | string }).error;

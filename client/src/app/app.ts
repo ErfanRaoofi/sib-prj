@@ -26,7 +26,6 @@ export class App {
   readonly plain = plain;
   readonly payLabel = PAY_LABEL;
   readonly jalali = formatJalali;
-  readonly more = signal(false);
   readonly installEvent = signal<InstallPrompt | null>(null);
   readonly ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   readonly standalone =
