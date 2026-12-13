@@ -1,0 +1,29 @@
+{
+  "name": "sib",
+  "version": "1.0.0",
+  "private": true,
+  "description": "سیب — حسابداری ساده میدان میوه و تره‌بار",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/prisma-generate.mjs",
+    "build": "node scripts/prisma-generate.mjs && npm run build -w client && npm run build -w server && node scripts/migrate.mjs",
+    "start": "node server/dist/main.js",
+    "dev:server": "npm run start:dev -w server",
+    "dev:client": "npm run start -w client",
+    "lint": "npm run lint -w server",
+    "test": "npm test -w server"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

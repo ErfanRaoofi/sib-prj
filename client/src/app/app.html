@@ -1,0 +1,156 @@
+<a class="skip" href="#content">پرش به محتوا</a>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="">
+      <div>
+        <strong>سیب</strong>
+        <span>حسابداری میدان</span>
+      </div>
+    </div>
+    <nav aria-label="بخش‌های اصلی">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">داشبورد</a>
+      <a routerLink="/loads" routerLinkActive="active">بارها</a>
+      <a routerLink="/sales" routerLinkActive="active">فروش پای بار</a>
+      <a routerLink="/safi" routerLinkActive="active">صافی</a>
+      <a routerLink="/contacts" routerLinkActive="active">اشخاص</a>
+      <a routerLink="/treasury" routerLinkActive="active">صندوق و چک</a>
+      <a routerLink="/settings" routerLinkActive="active">تنظیمات</a>
+    </nav>
+    <p class="side-foot">کار صبحگاهی حجره، بدون شلوغی</p>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div>
+        <p class="kicker">{{ stall.name() }}</p>
+        <p class="today">{{ stall.today() }}</p>
+      </div>
+      @if (installEvent()) {
+        <button type="button" class="btn btn-mint" (click)="install()">نصب اپلیکیشن</button>
+      }
+    </header>
+    <main id="content" class="page">
+      @if (stall.sample()) {
+        <p class="banner">در حال نمایش داده‌های نمونه میدان. از تنظیمات می‌توانید آن‌ها را پاک کنید.</p>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="میانبرها">
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">داشبورد</a>
+  <a routerLink="/loads" routerLinkActive="active">بار</a>
+  <a routerLink="/sales" routerLinkActive="active">فروش</a>
+  <a routerLink="/safi" routerLinkActive="active">صافی</a>
+  <button type="button" (click)="more.set(true)">بیشتر</button>
+</nav>
+
+@if (more()) {
+  <div class="scrim" (click)="more.set(false)">
+    <nav class="sheet" (click)="$event.stopPropagation()" aria-label="سایر بخش‌ها">
+      <a routerLink="/contacts" (click)="more.set(false)">اشخاص و حساب‌ها</a>
+      <a routerLink="/treasury" (click)="more.set(false)">صندوق، بانک و چک</a>
+      <a routerLink="/settings" (click)="more.set(false)">تنظیمات و پشتیبان</a>
+    </nav>
+  </div>
+}
+
+<div class="toast-wrap" aria-live="polite">
+  @for (item of toast.items(); track item.id) {
+    <div class="toast" [class.err]="item.kind === 'err'">{{ item.text }}</div>
+  }
+</div>
+
+@if (print.invoice(); as doc) {
+  <div class="print-dialog">
+    <div class="no-print actions" style="width:min(560px,100%);margin:0 auto 10px">
+      <button type="button" class="btn" [class.btn-primary]="print.mode() === 'a5'" (click)="print.mode.set('a5')">برگه A5</button>
+      <button type="button" class="btn" [class.btn-primary]="print.mode() === 'thermal'" (click)="print.mode.set('thermal')">رسید ۸۰ میلی‌متر</button>
+      <button type="button" class="btn btn-primary" (click)="print.print()">چاپ فاکتور</button>
+      <button type="button" class="btn" (click)="print.close()">بستن</button>
+    </div>
+    <article class="sheet-paper" [class.thermal]="print.mode() === 'thermal'" [class.a5]="print.mode() === 'a5'">
+      <h2>{{ doc.stallName }}</h2>
+      <p class="center">فاکتور فروش</p>
+      <p class="center">غرفه {{ doc.stallNumber }} · <bdi dir="ltr">{{ doc.phone }}</bdi></p>
+      <p class="center">{{ doc.address }}</p>
+      <div class="sum"><span>شماره</span><b>{{ plain(doc.invoiceNo) }}</b></div>
+      <div class="sum"><span>تاریخ</span><b>{{ jalali(doc.date) }}</b></div>
+      <div class="sum"><span>مشتری</span><b>{{ doc.customerName }}</b></div>
+      <table>
+        <thead>
+          <tr><th>کالا</th><th>جعبه</th><th>وزن</th><th>فی</th><th>مبلغ</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ doc.productName }}</td>
+            <td>{{ plain(doc.crates) }}</td>
+            <td>{{ kilo(doc.weight) }}</td>
+            <td>{{ toman(doc.unitPrice) }}</td>
+            <td>{{ toman(doc.total) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="sum strong"><span>جمع</span><span>{{ toman(doc.total) }} تومان</span></div>
+      <div class="sum"><span>نحوه تسویه</span><span>{{ payLabel[doc.payMethod] }}</span></div>
+      @if (doc.payMethod === 'partial') {
+        <div class="sum"><span>نقد</span><span>{{ toman(doc.cashAmount) }}</span></div>
+        <div class="sum"><span>کارتخوان</span><span>{{ toman(doc.cardAmount) }}</span></div>
+        <div class="sum"><span>نسیه</span><span>{{ toman(doc.creditAmount) }}</span></div>
+      }
+      <p class="center" style="margin-top:16px">با تشکر از خرید شما</p>
+    </article>
+  </div>
+}
+
+@if (print.safi(); as doc) {
+  <div class="print-dialog">
+    <div class="no-print actions" style="width:min(560px,100%);margin:0 auto 10px">
+      <button type="button" class="btn btn-primary" (click)="print.print()">چاپ برگ صافی</button>
+      <button type="button" class="btn" (click)="copySms(doc.sms)">کپی متن پیامک</button>
+      <button type="button" class="btn" (click)="print.close()">بستن</button>
+    </div>
+    <article class="sheet-paper a5">
+      <h2>{{ doc.stallName }}</h2>
+      <p class="center">برگ صافی بار {{ plain(doc.load.code) }}</p>
+      <p class="center">غرفه {{ doc.stallNumber }} · <bdi dir="ltr">{{ doc.phone }}</bdi></p>
+      <div class="sum"><span>صاحب حساب</span><b>{{ doc.payee?.name }}</b></div>
+      <div class="sum"><span>کالا</span><b>{{ doc.load.product.name }}</b></div>
+      <div class="sum"><span>تاریخ بار</span><b>{{ jalali(doc.load.date) }}</b></div>
+      <table>
+        <thead>
+          <tr><th>فاکتور</th><th>مشتری</th><th>جعبه</th><th>وزن</th><th>مبلغ</th></tr>
+        </thead>
+        <tbody>
+          @for (sale of doc.sales; track sale.invoiceNo) {
+            <tr>
+              <td>{{ plain(sale.invoiceNo) }}</td>
+              <td>{{ sale.customerName }}</td>
+              <td>{{ plain(sale.crates) }}</td>
+              <td>{{ kilo(sale.weight) }}</td>
+              <td>{{ toman(sale.total) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="sum"><span>فروش ناخالص</span><span>{{ toman(doc.gross) }}</span></div>
+      <div class="sum"><span>کارمزد حجره</span><span>{{ toman(doc.commission) }}</span></div>
+      <div class="sum"><span>کرایه حمل</span><span>{{ toman(doc.freight) }}</span></div>
+      <div class="sum"><span>تخلیه</span><span>{{ toman(doc.unloading) }}</span></div>
+      <div class="sum"><span>باسکول</span><span>{{ toman(doc.scaleFee) }}</span></div>
+      <div class="sum"><span>انعام</span><span>{{ toman(doc.tip) }}</span></div>
+      @if (doc.partnerShareAmount != null) {
+        <div class="sum"><span>سهم شریک ({{ plain(doc.partnerShare) }}٪)</span><span>{{ toman(doc.partnerShareAmount) }}</span></div>
+      }
+      <div class="sum"><span>مساعده / بیعانه</span><span>{{ toman(doc.advance) }}</span></div>
+      <div class="sum strong"><span>مبلغ صافی قابل پرداخت</span><span>{{ toman(doc.payable) }} تومان</span></div>
+      <div class="sum"><span>پرداخت‌شده</span><span>{{ toman(doc.paidOut) }}</span></div>
+      <div class="sum"><span>مانده</span><span>{{ toman(doc.remaining) }}</span></div>
+      <div class="signs">
+        <div>امضای حجره</div>
+        <div>امضای صاحب بار</div>
+      </div>
+    </article>
+  </div>
+}

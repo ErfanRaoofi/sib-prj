@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Setting {
+  id                Int     @id @default(1)
+  stallName         String  @default("")
+  stallNumber       String  @default("")
+  phone             String  @default("")
+  address           String  @default("")
+  defaultCommission Float   @default(8)
+  sampleData        Boolean @default(false)
+}
+
+model Product {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String
+  color     String  @default("#0f7a4a")
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+  loads     Load[]
+}
+
+model Contact {
+  id         String        @id @default(uuid()) @db.Uuid
+  name       String
+  phone      String        @default("")
+  note       String        @default("")
+  isOwner    Boolean       @default(false)
+  isCustomer Boolean       @default(false)
+  isPartner  Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+  loadsOwned Load[]        @relation("LoadOwner")
+  loadsPartner Load[]      @relation("LoadPartner")
+  sales      Sale[]
+  ledger     LedgerEntry[]
+  cheques    Cheque[]
+}
+
+model Load {
+  id              String   @id @default(uuid()) @db.Uuid
+  code            Int      @unique
+  type            String
+  status          String   @default("active")
+  productId       String   @db.Uuid
+  product         Product  @relation(fields: [productId], references: [id])
+  ownerId         String?  @db.Uuid
+  owner           Contact? @relation("LoadOwner", fields: [ownerId], references: [id])
+  partnerId       String?  @db.Uuid
+  partner         Contact? @relation("LoadPartner", fields: [partnerId], references: [id])
+  partnerShare    Float    @default(0)
+  commissionRate  Float    @default(0)
+  crateCount      Int
+  netWeight       Decimal  @db.Decimal(12, 3)
+  remainingCrates Int
+  remainingWeight Decimal  @db.Decimal(12, 3)
+  freight         Int      @default(0)
+  unloading       Int      @default(0)
+  scaleFee        Int      @default(0)
+  tip             Int      @default(0)
+  advance         Int      @default(0)
+  paidOut         Int      @default(0)
+  purchasePrice   Int      @default(0)
+  plate           String   @default("")
+  date            String
+  weightLoss      Decimal  @default(0) @db.Decimal(12, 3)
+  carriedToId     String?  @db.Uuid
+  note            String   @default("")
+  settled         Boolean  @default(false)
+  settledAt       String?
+  payoutAccountId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  sales           Sale[]
+
+  @@index([status])
+  @@index([date])
+  @@index([ownerId])
+  @@index([partnerId])
+}
+
+model Sale {
+  id           String   @id @default(uuid()) @db.Uuid
+  invoiceNo    Int      @unique
+  loadId       String   @db.Uuid
+  load         Load     @relation(fields: [loadId], references: [id])
+  customerId   String?  @db.Uuid
+  customer     Contact? @relation(fields: [customerId], references: [id])
+  date         String
+  crates       Int
+  weight       Decimal  @db.Decimal(12, 3)
+  unitPrice    Int
+  total        Int
+  payMethod    String
+  cashAmount   Int      @default(0)
+  cardAmount   Int      @default(0)
+  creditAmount Int      @default(0)
+  note         String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([date])
+  @@index([loadId])
+  @@index([customerId])
+}
+
+model Account {
+  id        String @id @default(uuid()) @db.Uuid
+  name      String
+  kind      String
+  sortOrder Int    @default(0)
+  txns      Txn[]
+}
+
+model Txn {
+  id          String   @id @default(uuid()) @db.Uuid
+  accountId   String   @db.Uuid
+  account     Account  @relation(fields: [accountId], references: [id])
+  amount      Int
+  date        String
+  kind        String
+  description String   @default("")
+  refType     String   @default("")
+  refId       String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([accountId])
+  @@index([date])
+  @@index([refType, refId])
+}
+
+model LedgerEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  contactId   String   @db.Uuid
+  contact     Contact  @relation(fields: [contactId], references: [id])
+  date        String
+  amount      Int
+  description String   @default("")
+  kind        String
+  refType     String   @default("")
+  refId       String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([contactId])
+  @@index([refType, refId])
+}
+
+model Cheque {
+  id        String   @id @default(uuid()) @db.Uuid
+  direction String
+  amount    Int
+  dueDate   String
+  status    String   @default("pending")
+  number    String   @default("")
+  bankName  String   @default("")
+  contactId String?  @db.Uuid
+  contact   Contact? @relation(fields: [contactId], references: [id])
+  accountId String?  @db.Uuid
+  note      String   @default("")
+  posted    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@index([dueDate])
+}
+
+model Counter {
+  name  String @id
+  value Int
+}

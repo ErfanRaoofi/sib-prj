@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.pglite/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+server/dist/
+server/*.tsbuildinfo
+client/dist/
+client/.angular/
+coverage/
